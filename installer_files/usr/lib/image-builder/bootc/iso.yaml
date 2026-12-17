@@ -1,0 +1,10 @@
+label: "corvi-installer"
+grub2:
+  timeout: 5
+  entries:
+    - name: "Install corvi"
+      linux: ${kernelpath} ${root} inst.graphical quiet rhgb
+      initrd: ${initrdpath}
+    - name: "Install corvi (basic graphics mode)"
+      linux: ${kernelpath} ${root} inst.graphical nomodeset
+      initrd: ${initrdpath}
