@@ -11,8 +11,6 @@ on:
       - main
     paths-ignore:
       - '**/README.md'
-      - 'disc_config/**'
-      - '.github/workflows/build-disk.yml'
   workflow_dispatch:
 
 env:
