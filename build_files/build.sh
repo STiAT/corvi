@@ -12,26 +12,21 @@ cp -avf "/ctx/system_files"/. /
 # List of rpmfusion packages can be found here:
 # https://mirrors.rpmfusion.org/mirrorlist?path=free/fedora/updates/43/x86_64/repoview/index.html&protocol=https&redirect=1
 
-# this installs a package from fedora repos
+# Install everything in one dnf transaction (one metadata load, one resolve)
 dnf5 install -y \
     @cosmic-desktop \
     cosmic-monitor
 
-dnf5 install -y \
-    gamescope
-
-# remove firefox
+# Remove in one transaction as well:
+# firefox, and really nobody needs htop/nvtop
 dnf5 remove -y \
     firefox \
-    firefox-langpacks
-
-# really nobody needs those
-dnf5 remove -y \
+    firefox-langpacks \
     htop \
     nvtop
 
 # add flathub remote
-sudo flatpak remote-add --if-not-exists --system flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+flatpak remote-add --if-not-exists --system flathub https://dl.flathub.org/repo/flathub.flatpakrepo
 
 # add cosmic flatpak remote
 flatpak remote-add --if-not-exists --system cosmic https://apt.pop-os.org/cosmic/cosmic.flatpakrepo
