@@ -18,7 +18,7 @@
 
 # Keep this on the same Fedora release as corvi (ublue base-main:latest).
 # Check with: rpm -E %fedora   on an installed corvi system.
-ARG FEDORA_VERSION=44
+ARG FEDORA_VERSION=45
 FROM quay.io/fedora/fedora-bootc:${FEDORA_VERSION}
 
 # The image Anaconda installs, and the image the installed system follows for
