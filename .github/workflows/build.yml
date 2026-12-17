@@ -6,15 +6,6 @@ on:
       - main
   schedule:
     - cron: '05 10 * * 5'  # 10:05am UTC every friday
-  push:
-    branches:
-      - main
-    paths-ignore:
-      - '**/README.md'
-      - 'disk_config/**'
-      - 'Containerfile.installer'
-      - '.github/workflows/build-disk.yml'
-      - '.github/workflows/build_iso.yml'
   workflow_dispatch:
  
 env:
