@@ -1,0 +1,127 @@
+# Installer environment for the corvi ISO.
+#
+# This image is NOT what ends up on the user's disk. It is the live system that
+# boots from the ISO and runs Anaconda. Anaconda then installs the corvi image
+# (the "payload"), which image-builder copies into this ISO when it is given
+# --bootc-installer-payload-ref / bootc_installer_payload_ref.
+#
+# Build:
+#   podman build -f Containerfile.installer -t ghcr.io/stiat/corvi-installer:latest .
+# ISO (image-builder-action):
+#   image_type: bootc-generic-iso
+#   bootc_ref: ghcr.io/stiat/corvi-installer:latest
+#   bootc_installer_payload_ref: ghcr.io/stiat/corvi:latest
+#   bootc_default_fs: btrfs
+#
+# Based on the "Anaconda GTK Installer" example in the image-builder docs
+# (doc/20-advanced/20-bootc/10-isos.md in github.com/osbuild/image-builder).
+
+# Keep this on the same Fedora release as corvi (ublue base-main:latest).
+# Check with: rpm -E %fedora   on an installed corvi system.
+ARG FEDORA_VERSION=44
+FROM quay.io/fedora/fedora-bootc:${FEDORA_VERSION}
+
+# The image Anaconda installs, and the image the installed system follows for
+# updates afterwards (replaces the old "bootc switch" in iso.toml).
+ARG PAYLOAD_IMAGE=ghcr.io/stiat/corvi:latest
+
+# Anaconda, boot media bits and the tools image-builder needs inside this image
+RUN dnf5 install -y \
+        anaconda \
+        anaconda-install-img-deps \
+        anaconda-dracut \
+        dracut-config-generic \
+        dracut-network \
+        net-tools \
+        grub2-efi-x64-cdboot \
+        plymouth \
+        default-fonts-core-sans \
+        default-fonts-other-sans \
+        google-noto-sans-cjk-fonts \
+        xorrisofs \
+        squashfs-tools \
+        jq && \
+    dnf5 clean all
+
+# EFI binaries where image-builder expects them
+RUN mkdir -p /boot/efi && cp -ra /usr/lib/efi/*/*/EFI /boot/efi
+
+# ---------------------------------------------------------------------------
+# ISO configuration (boot menu), read by image-builder
+# ---------------------------------------------------------------------------
+RUN mkdir -p /usr/lib/image-builder/bootc
+COPY <<'EOT' /usr/lib/image-builder/bootc/iso.yaml
+label: "corvi-installer"
+grub2:
+  timeout: 5
+  entries:
+    - name: "Install corvi"
+      linux: ${kernelpath} ${root} inst.graphical quiet rhgb
+      initrd: ${initrdpath}
+    - name: "Install corvi (basic graphics mode)"
+      linux: ${kernelpath} ${root} inst.graphical nomodeset
+      initrd: ${initrdpath}
+EOT
+
+# ---------------------------------------------------------------------------
+# Anaconda configuration
+# ---------------------------------------------------------------------------
+
+# Install corvi from the copy embedded in the ISO (offline install), but point
+# the installed system at the registry so "bootc upgrade" pulls updates from GHCR.
+RUN mkdir -p /usr/share/anaconda && \
+    echo "bootc --source-imgref containers-storage:${PAYLOAD_IMAGE} --target-imgref ${PAYLOAD_IMAGE}" \
+        > /usr/share/anaconda/interactive-defaults.ks
+
+# Same module choice as the old iso.toml: everything except Subscription
+# (Storage, Runtime, Network, Security, Services, Users, Timezone stay on, so the
+# installer asks for timezone, network and creates the user account).
+RUN mkdir -p /etc/anaconda/conf.d
+COPY <<'EOT' /etc/anaconda/conf.d/90-corvi.conf
+[Anaconda]
+forbidden_modules =
+    org.fedoraproject.Anaconda.Modules.Subscription
+EOT
+
+# ---------------------------------------------------------------------------
+# Things lorax normally does to make Anaconda run as a live environment
+# ---------------------------------------------------------------------------
+RUN echo "install:x:0:0:root:/root:/usr/libexec/anaconda/run-anaconda" >> /etc/passwd && \
+    echo "install::14438:0:99999:7:::" >> /etc/shadow && \
+    passwd -d root
+
+# Repo files live in /etc/yum.repos.d on current Fedora, /usr/share/dnf5/repos.d on rawhide
+RUN mv /usr/share/anaconda/list-harddrives-stub /usr/bin/list-harddrives && \
+    if [ -d /usr/share/dnf5/repos.d ]; then \
+        mv /usr/share/dnf5/repos.d /etc/anaconda.repos.d; \
+    else \
+        mv /etc/yum.repos.d /etc/anaconda.repos.d; \
+    fi && \
+    ln -s /lib/systemd/system/anaconda.target /etc/systemd/system/default.target && \
+    rm -v /usr/lib/systemd/system-generators/systemd-gpt-auto-generator
+
+RUN ln -s /usr/lib/systemd/system/anaconda-shell@.service /usr/lib/systemd/system/autovt@.service
+
+RUN mkdir -p /usr/lib/systemd/logind.conf.d
+COPY <<'EOT' /usr/lib/systemd/logind.conf.d/anaconda-shell.conf
+[Login]
+ReserveVT=2
+EOT
+
+# Rebuild the initramfs with the anaconda dracut module
+RUN mkdir -p "$(realpath /root)" && \
+    kernel=$(kernel-install list --json pretty | jq -r '.[] | select(.has_kernel == true) | .version') && \
+    DRACUT_NO_XATTR=1 dracut --force -v --zstd --reproducible --no-hostonly \
+        --add "anaconda" \
+        "/usr/lib/modules/${kernel}/initramfs.img" "${kernel}"
+
+# Let pipewire run as root in the installer (sound for accessibility)
+RUN mkdir -p /etc/systemd/user/pipewire.service.d /etc/systemd/user/pipewire.socket.d
+COPY <<'EOT' /etc/systemd/user/pipewire.service.d/allowroot.conf
+[Unit]
+ConditionUser=
+EOT
+COPY <<'EOT' /etc/systemd/user/pipewire.socket.d/allowroot.conf
+[Unit]
+ConditionUser=
+EOT
