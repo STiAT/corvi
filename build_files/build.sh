@@ -40,5 +40,14 @@ flatpak remote-add --if-not-exists --system cosmic https://apt.pop-os.org/cosmic
 
 #### Example for enabling a System Unit File
 
+# Only accept corvi updates that are signed with our cosign key
+# (key: /etc/pki/containers/corvi.pub, from system_files)
+command -v jq >/dev/null || dnf5 install -y jq
+POLICY=/etc/containers/policy.json
+jq --arg key /etc/pki/containers/corvi.pub \
+    '.transports.docker["ghcr.io/stiat/corvi"] = [{"type": "sigstoreSigned", "keyPath": $key, "signedIdentity": {"type": "matchRepository"}}]' \
+    "${POLICY}" > /tmp/policy.json
+mv /tmp/policy.json "${POLICY}"
+
 systemctl enable podman.socket
 systemctl enable cosmic-greeter

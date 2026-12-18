@@ -1,0 +1,4 @@
+# Look for corvi's cosign signatures next to the image on GHCR
+docker:
+  ghcr.io/stiat/corvi:
+    use-sigstore-attachments: true

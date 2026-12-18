@@ -45,10 +45,15 @@ RUN mkdir -p /boot/efi && cp -ra /usr/lib/efi/*/*/EFI /boot/efi
 # ISO boot menu (iso.yaml), Anaconda module config, logind and pipewire tweaks
 COPY installer_files/ /
 
-# Install corvi from the copy embedded in the ISO (offline install), but point
-# the installed system at the registry so "bootc upgrade" pulls updates from GHCR.
+# Install corvi from the copy embedded in the ISO (offline install), point the
+# installed system at the registry so "bootc upgrade" pulls updates from GHCR,
+# and make it verify the image signature on every update (ostree-image-signed).
 RUN mkdir -p /usr/share/anaconda && \
-    echo "bootc --source-imgref containers-storage:${PAYLOAD_IMAGE} --target-imgref ${PAYLOAD_IMAGE}" \
+    printf '%s\n' \
+        "bootc --source-imgref containers-storage:${PAYLOAD_IMAGE} --target-imgref ${PAYLOAD_IMAGE}" \
+        "%post" \
+        "bootc switch --mutate-in-place --enforce-container-sigpolicy --transport registry ${PAYLOAD_IMAGE}" \
+        "%end" \
         > /usr/share/anaconda/interactive-defaults.ks
 
 # ---------------------------------------------------------------------------
