@@ -15,7 +15,8 @@ cp -avf "/ctx/system_files"/. /
 # Install everything in one dnf transaction (one metadata load, one resolve)
 dnf5 install -y \
     @cosmic-desktop \
-    cosmic-monitor
+    cosmic-monitor \
+    gnome-keyring
 
 # Remove in one transaction as well:
 # firefox, and really nobody needs htop/nvtop
