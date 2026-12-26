@@ -23,6 +23,10 @@ There are two ways to get corvi:
 - [Switch from Fedora Atomic](#switch-from-fedora-atomic): if you already run Silverblue,
   Kinoite, Fedora COSMIC Atomic, Bluefin, Aurora, Bazzite or another bootc/rpm-ostree system
 
+## Updates & new ISO Images
+- The images update automatically each friday. We think that is recent enough for the moment.
+- The ISO will be published with every new release of the Cosmic Desktop
+
 ## Fresh install from the ISO
 
 ### 1. Download
