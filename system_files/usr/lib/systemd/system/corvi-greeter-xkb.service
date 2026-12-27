@@ -1,0 +1,11 @@
+[Unit]
+Description=Use the system keyboard layout on the COSMIC login screen
+After=systemd-sysusers.service systemd-tmpfiles-setup.service local-fs.target
+Before=cosmic-greeter.service display-manager.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/corvi-greeter-xkb
+
+[Install]
+WantedBy=multi-user.target

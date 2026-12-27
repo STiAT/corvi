@@ -1,0 +1,78 @@
+#!/usr/bin/bash
+# Copy the system keyboard layout into the COSMIC greeter's config, so the
+# login screen uses the layout chosen in the installer (or set later with
+# "localectl set-x11-keymap"). Runs at boot before cosmic-greeter starts.
+set -euo pipefail
+
+GREETER_USER="cosmic-greeter"
+GREETER_HOME="${GREETER_HOME:-/var/lib/cosmic-greeter}"
+CONF_DIR="${GREETER_HOME}/.config/cosmic/com.system76.CosmicComp/v1"
+CONF_FILE="${CONF_DIR}/xkb_config"
+VCONSOLE="${VCONSOLE:-/etc/vconsole.conf}"
+XORG_KBD="${XORG_KBD:-/etc/X11/xorg.conf.d/00-keyboard.conf}"
+
+layout="" model="" variant="" options=""
+
+# systemd >= 255 keeps the X11 layout in vconsole.conf (XKBLAYOUT=...)
+if [[ -r "${VCONSOLE}" ]]; then
+    mapfile -t vals < <(
+        set +u
+        # shellcheck disable=SC1090
+        . "${VCONSOLE}"
+        printf '%s\n' "${XKBLAYOUT:-}" "${XKBMODEL:-}" "${XKBVARIANT:-}" "${XKBOPTIONS:-}"
+    )
+    layout="${vals[0]:-}" model="${vals[1]:-}" variant="${vals[2]:-}" options="${vals[3]:-}"
+fi
+
+# Older location: Option "XkbLayout" "de" in 00-keyboard.conf
+xorg_opt() {
+    sed -n "s/^[[:space:]]*Option[[:space:]]*\"$1\"[[:space:]]*\"\([^\"]*\)\".*/\1/p" "${XORG_KBD}" | head -n 1
+}
+if [[ -z "${layout}" && -r "${XORG_KBD}" ]]; then
+    layout=$(xorg_opt XkbLayout)
+    model=$(xorg_opt XkbModel)
+    variant=$(xorg_opt XkbVariant)
+    options=$(xorg_opt XkbOptions)
+fi
+
+if [[ -z "${layout}" ]]; then
+    echo "No system keyboard layout set, leaving the greeter's default (us)."
+    exit 0
+fi
+
+# Escape for a RON string
+ron() {
+    local v="${1//\\/\\\\}"
+    printf '"%s"' "${v//\"/\\\"}"
+}
+
+if [[ -n "${options}" ]]; then
+    ron_options="Some($(ron "${options}"))"
+else
+    ron_options="None"
+fi
+
+new=$(cat <<EOF
+(
+    rules: "",
+    model: $(ron "${model}"),
+    layout: $(ron "${layout}"),
+    variant: $(ron "${variant}"),
+    options: ${ron_options},
+)
+EOF
+)
+
+# Only write when something changed
+if [[ -f "${CONF_FILE}" ]] && [[ "$(cat "${CONF_FILE}")" == "${new}" ]]; then
+    echo "Greeter keyboard layout already up to date (${layout})."
+    exit 0
+fi
+
+mkdir -p "${CONF_DIR}"
+printf '%s\n' "${new}" > "${CONF_FILE}.tmp"
+mv -f "${CONF_FILE}.tmp" "${CONF_FILE}"
+if [[ -z "${SKIP_CHOWN:-}" ]]; then
+    chown -R "${GREETER_USER}:${GREETER_USER}" "${GREETER_HOME}/.config"
+fi
+echo "Set greeter keyboard layout to: ${layout} ${variant}"
