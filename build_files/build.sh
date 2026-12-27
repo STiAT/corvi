@@ -51,4 +51,7 @@ jq --arg key /etc/pki/containers/corvi.pub \
 mv /tmp/policy.json "${POLICY}"
 
 systemctl enable podman.socket
+
+# Keep the login screen keyboard layout in sync with the system layout
+systemctl enable corvi-greeter-xkb.service
 systemctl enable cosmic-greeter
