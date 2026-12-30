@@ -30,6 +30,10 @@ for mode in Dark Light; do
     [ -f "${f}" ] && sed -i "s|Path(\"[^\"]*\")|Path(\"${img}\")|" "${f}"
 done
 
+# Firefox isn't in the image, so don't pin it to the dock
+favorites=/usr/share/cosmic/com.system76.CosmicAppList/v1/favorites
+[ -f "${favorites}" ] && sed -i '/"[^"]*firefox[^"]*",\?/Id' "${favorites}"
+
 # Remove in one transaction as well:
 # firefox, and really nobody needs htop/nvtop
 dnf5 remove -y \
