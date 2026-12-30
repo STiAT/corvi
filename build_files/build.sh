@@ -19,6 +19,17 @@ dnf5 install -y \
     desktop-backgrounds-compat \
     gnome-keyring
 
+# COSMIC's dark/light defaults point to wallpapers Fedora doesn't ship.
+# Use pictures that exist instead.
+for mode in Dark Light; do
+    f="/usr/share/cosmic/com.system76.CosmicBackground.${mode}/v1/all"
+    case "${mode}" in
+        Dark)  img=/usr/share/backgrounds/cosmic/COSMIC-Pattern-Dark.png ;;
+        Light) img=/usr/share/backgrounds/cosmic/COSMIC-Pattern-Light.png ;;
+    esac
+    [ -f "${f}" ] && sed -i "s|Path(\"[^\"]*\")|Path(\"${img}\")|" "${f}"
+done
+
 # Remove in one transaction as well:
 # firefox, and really nobody needs htop/nvtop
 dnf5 remove -y \
