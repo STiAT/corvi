@@ -17,6 +17,11 @@ An atomic Fedora image with the [COSMIC](https://system76.com/cosmic) desktop, b
   not included, so install your browser from Flathub.
 - x86_64 only
 
+## What's the purpose?
+- No default browser selection / no browser lock-in
+- Include codecs "ready to run" without layering - that's why corvi is based on ublue
+- Keep as much to the default as possible
+
 There are two ways to get corvi:
 
 - [Fresh install from the ISO](#fresh-install-from-the-iso): for a new or wiped machine
@@ -26,6 +31,7 @@ There are two ways to get corvi:
 ## Updates & new ISO Images
 - The images update automatically each friday. We think that is recent enough for the moment.
 - The ISO will be published with every new release of the Cosmic Desktop
+- There will be other updates, depending on the changes done to the ISO / Desktop images.
 
 ## Fresh install from the ISO
 
