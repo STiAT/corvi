@@ -16,6 +16,7 @@ cp -avf "/ctx/system_files"/. /
 dnf5 install -y \
     @cosmic-desktop \
     cosmic-monitor \
+    desktop-backgrounds-compat \
     gnome-keyring
 
 # Remove in one transaction as well:
