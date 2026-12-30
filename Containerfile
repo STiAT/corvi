@@ -13,9 +13,6 @@ RUN dnf5 install -y \
         cargo rust gcc git pkgconf-pkg-config jq \
         libxkbcommon-devel wayland-devel fontconfig-devel freetype-devel expat-devel && \
     dnf5 clean all
-# Changes whenever the branch gets a new commit, so the clone below isn't
-# served from the build cache with an old version
-ADD https://api.github.com/repos/STiAT/corvi-browser-setup/commits/${BROWSER_SETUP_REF} /tmp/browser-setup-commit.json
 RUN git clone --depth 1 --branch "${BROWSER_SETUP_REF}" "${BROWSER_SETUP_REPO}" /src
 WORKDIR /src
 RUN --mount=type=cache,dst=/root/.cargo/registry \
