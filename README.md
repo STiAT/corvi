@@ -13,8 +13,11 @@ An atomic Fedora image with the [COSMIC](https://system76.com/cosmic) desktop, b
   roll back to the previous version.
 - **Signed:** every image is signed with cosign, and installed systems only accept signed
   updates.
-- **Flatpak ready:** Flathub and the COSMIC Flatpak remote are already set up. Firefox is
-  not included, so install your browser from Flathub.
+- **Flatpak ready:** Flathub and the COSMIC Flatpak remote are already set up.
+- **Pick your browser:** no browser is preinstalled. On your first login,
+  [corvi-browser-setup](https://github.com/STiAT/corvi-browser-setup) lets you choose one or
+  more browsers from Flathub and installs them for you. You can open it again any time as
+  *Browser setup* in the app launcher.
 - x86_64 only
 
 ## What's the purpose?

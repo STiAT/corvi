@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Browser setup
+Comment=Choose and install web browsers from Flathub
+Exec=corvi-browser-setup
+Icon=web-browser
+Terminal=false
+Categories=Settings;
+Keywords=browser;web;firefox;flatpak;flathub;

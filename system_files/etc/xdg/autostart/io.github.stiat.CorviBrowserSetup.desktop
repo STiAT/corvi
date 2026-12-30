@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Browser setup
+Comment=Choose and install web browsers on first login
+Exec=corvi-browser-setup --autostart
+Icon=web-browser
+Terminal=false
+NoDisplay=true
+X-GNOME-Autostart-enabled=true

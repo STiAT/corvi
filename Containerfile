@@ -3,6 +3,30 @@ FROM scratch AS ctx
 COPY build_files /
 COPY system_files /system_files
 
+# Build corvi-browser-setup, the first-login browser picker (Rust, libcosmic),
+# from its own repository. Only the finished program and the browser icons
+# end up in the image.
+FROM registry.fedoraproject.org/fedora:45 AS browser-setup
+ARG BROWSER_SETUP_REPO=https://github.com/STiAT/corvi-browser-setup.git
+ARG BROWSER_SETUP_REF=main
+RUN dnf5 install -y \
+        cargo rust gcc git pkgconf-pkg-config jq \
+        libxkbcommon-devel wayland-devel fontconfig-devel freetype-devel expat-devel && \
+    dnf5 clean all
+# Changes whenever the branch gets a new commit, so the clone below isn't
+# served from the build cache with an old version
+ADD https://api.github.com/repos/STiAT/corvi-browser-setup/commits/${BROWSER_SETUP_REF} /tmp/browser-setup-commit.json
+RUN git clone --depth 1 --branch "${BROWSER_SETUP_REF}" "${BROWSER_SETUP_REPO}" /src
+WORKDIR /src
+RUN --mount=type=cache,dst=/root/.cargo/registry \
+    --mount=type=cache,dst=/root/.cargo/git \
+    --mount=type=cache,dst=/src/target \
+    cargo build --release --locked && \
+    install -Dm755 target/release/corvi-browser-setup /out/usr/bin/corvi-browser-setup
+# The browsers' icons from Flathub, so the app shows them right away, offline too
+COPY build_files/fetch-browser-icons.sh /usr/local/bin/fetch-browser-icons.sh
+RUN bash /usr/local/bin/fetch-browser-icons.sh /src /out/usr/share/corvi-browser-setup/icons
+
 # Base Image
 FROM ghcr.io/ublue-os/base-main:latest
 ## Other possible base images include:
@@ -35,6 +59,9 @@ RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
     --mount=type=cache,dst=/var/log \
     --mount=type=tmpfs,dst=/tmp \
     /ctx/build.sh
+
+# First-login browser picker (desktop entries come from system_files)
+COPY --from=browser-setup /out/ /
 
 ### LINTING
 ## Verify final image and contents are correct.
